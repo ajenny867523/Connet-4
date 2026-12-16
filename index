@@ -3,1652 +3,1110 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEON CONNECT // 霓虹幾何進階四子棋</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Orbitron (科技感數字標題) & Noto Sans TC (繁體中文介面) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans TC"', 'sans-serif'],
-            display: ['"Orbitron"', '"Noto Sans TC"', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-          colors: {
-            cyber: {
-              bg: '#060913',
-              panel: 'rgba(13, 20, 38, 0.78)',
-              cyan: '#00f3ff',
-              magenta: '#ff007f',
-              purple: '#9d4edd',
-              amber: '#ffb703',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
+  <title>霓虹幾何進階四子棋 | Neon Connect 4 AI Arena</title>
   <style>
-    /* 自訂賽博霓虹背景與發光特效 */
+    :root {
+      --bg-dark: #070b14;
+      --panel-bg: rgba(15, 23, 42, 0.85);
+      --border-glow: rgba(0, 243, 255, 0.28);
+      --cyan: #00f3ff;
+      --magenta: #ff007f;
+      --purple: #a855f7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+    }
+
     body {
-      background-color: #060913;
+      background-color: var(--bg-dark);
       background-image:
-        radial-gradient(circle at 18% 20%, rgba(0, 243, 255, 0.10) 0%, transparent 42%),
-        radial-gradient(circle at 82% 80%, rgba(255, 0, 127, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(255, 0, 127, 0.08), transparent 40%),
         linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-      color: #e2e8f0;
-      overflow-x: hidden;
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
     }
 
-    .glass-card {
-      background: rgba(12, 19, 36, 0.76);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 10px 35px -10px rgba(0, 0, 0, 0.7);
+    /* 頂部狀態列 */
+    header {
+      width: 100%;
+      max-width: 1120px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-glow);
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 0 24px rgba(0, 243, 255, 0.12);
+      margin-bottom: 18px;
     }
 
-    .neon-border-cyan {
-      border-color: rgba(0, 243, 255, 0.55);
-      box-shadow: 0 0 18px rgba(0, 243, 255, 0.22), inset 0 0 12px rgba(0, 243, 255, 0.08);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
-    .neon-border-magenta {
-      border-color: rgba(255, 0, 127, 0.55);
-      box-shadow: 0 0 18px rgba(255, 0, 127, 0.22), inset 0 0 12px rgba(255, 0, 127, 0.08);
+    .brand-badge {
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #050811;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 1px;
     }
 
-    .neon-text-cyan {
-      color: #00f3ff;
-      text-shadow: 0 0 10px rgba(0, 243, 255, 0.7);
+    .brand h1 {
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      text-shadow: 0 0 10px rgba(0, 243, 255, 0.45);
     }
 
-    .neon-text-magenta {
-      color: #ff007f;
-      text-shadow: 0 0 10px rgba(255, 0, 127, 0.7);
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
     }
 
-    .btn-neon {
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .btn-neon:hover:not(:disabled) {
-      transform: translateY(-1px);
-    }
-    .btn-neon:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    /* 自訂捲軸 */
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(0, 243, 255, 0.35);
-      border-radius: 9999px;
+    select, button {
+      background: #0f172a;
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
     }
 
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.65; }
+    select:hover, button:hover:not(:disabled) {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
     }
-    .animate-pulse-glow {
-      animation: pulseGlow 2s infinite;
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 主版面：棋盤 + 右側儀表板 */
+    main {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-wrapper {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-glow);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5);
+    }
+
+    .turn-banner {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .turn-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      transition: all 0.25s;
+    }
+
+    .dot.p2 {
+      background: var(--magenta);
+      box-shadow: 0 0 12px var(--magenta);
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 630px;
+      height: auto;
+      aspect-ratio: 7 / 6.35;
+      border-radius: 12px;
+      cursor: pointer;
+      display: block;
+    }
+
+    .emp-notice {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--amber);
+      min-height: 22px;
+      text-align: center;
+    }
+
+    /* 右側儀表板 */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      font-size: 0.95rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .score-box {
+      background: rgba(7, 11, 20, 0.7);
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .score-box .label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .score-box .val {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .val.p1 { color: var(--cyan); }
+    .val.p2 { color: var(--magenta); }
+    .val.draw { color: var(--text-muted); }
+
+    .action-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-emp {
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .btn-emp.active {
+      background: var(--amber);
+      color: #070b14;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.6);
+    }
+
+    .btn-hint {
+      border-color: var(--green);
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .btn-restart {
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.18), rgba(168, 85, 247, 0.18));
+      border-color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .telemetry-row:last-child {
+      border-bottom: none;
+    }
+
+    .telemetry-val {
+      font-family: monospace;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .eval-bar-wrap {
+      margin-top: 10px;
+      background: #1e293b;
+      height: 8px;
+      border-radius: 99px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .eval-bar-p1 {
+      background: var(--cyan);
+      width: 50%;
+      transition: width 0.35s ease;
+    }
+
+    .eval-bar-p2 {
+      background: var(--magenta);
+      flex: 1;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500/30 selection:text-cyan-200">
+<body>
 
-  <!-- 頂部導覽列 -->
-  <header class="w-full border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <!-- 幾何霓虹 Logo -->
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-pink-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_15px_rgba(0,243,255,0.25)]">
-          <svg class="w-6 h-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
-            <circle cx="12" cy="12" r="3.5" class="text-pink-400" stroke="currentColor" />
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-display text-lg sm:text-xl font-bold tracking-wider bg-gradient-to-r from-cyan-300 via-white to-pink-400 bg-clip-text text-transparent">
-              NEON CONNECT 4
-            </h1>
-            <span class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-widest rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
-              AI ARENA
-            </span>
-          </div>
-          <p class="text-xs text-slate-400">霓虹幾何進階四子棋 ・ 支援人機演算法對戰</p>
-        </div>
-      </div>
-
-      <!-- 右側功能按鈕 -->
-      <div class="flex items-center gap-2">
-        <button id="soundToggleBtn" type="button" class="btn-neon px-3 py-2 rounded-xl glass-card text-xs font-medium text-slate-200 hover:border-cyan-400/50 flex items-center gap-1.5" title="切換合成音效">
-          <span id="soundIcon">🔊</span>
-          <span class="hidden sm:inline" id="soundLabel">音效開啟</span>
-        </button>
-        <button id="rulesBtn" type="button" class="btn-neon px-3 py-2 rounded-xl glass-card text-xs font-medium text-cyan-300 border-cyan-500/30 hover:bg-cyan-500/10 flex items-center gap-1.5">
-          <span>◈</span>
-          <span>玩法與進階規則</span>
-        </button>
-      </div>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">AI ARENA</span>
+      <h1>霓虹幾何進階四子棋</h1>
+    </div>
+    <div class="controls-top">
+      <select id="modeSelect" aria-label="對戰模式">
+        <option value="pve">模式：人機對戰 (vs AI)</option>
+        <option value="pvp">模式：雙人同樂 (2P)</option>
+      </select>
+      <select id="diffSelect" aria-label="AI 難度">
+        <option value="easy">AI 難度：入門</option>
+        <option value="medium" selected>AI 難度：戰術</option>
+        <option value="hard">AI 難度：大師</option>
+      </select>
+      <button id="soundBtn" type="button">🔊 音效：開</button>
     </div>
   </header>
 
-  <!-- 主要遊戲儀表板容器 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-    <!-- 左側欄：對戰設定與戰術指令 (3 欄) -->
-    <section class="lg:col-span-3 space-y-4 order-2 lg:order-1">
-      <!-- 對戰模式卡片 -->
-      <div class="glass-card rounded-2xl p-4 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f3ff]"></span>
-            對戰系統設定
-          </h2>
-          <span class="text-[11px] font-mono text-slate-500">SYS.CFG</span>
+  <main>
+    <section class="board-wrapper">
+      <div class="turn-banner">
+        <div class="turn-indicator">
+          <span id="turnDot" class="dot"></span>
+          <span id="statusText">輪到玩家 1（青色光能）落子</span>
         </div>
-
-        <!-- 模式切換 -->
-        <div class="space-y-1.5">
-          <label class="text-xs text-slate-400 block">對戰模式</label>
-          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
-            <button id="modePvEBtn" type="button" class="py-2 px-2 rounded-lg text-xs font-bold transition bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 shadow-[0_0_12px_rgba(0,243,255,0.2)]">
-              🤖 人機對戰
-            </button>
-            <button id="modePvPBtn" type="button" class="py-2 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
-              👥 雙人同樂
-            </button>
-          </div>
-        </div>
-
-        <!-- AI 難度選擇 -->
-        <div id="aiDifficultyWrapper" class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label class="text-xs text-slate-400">AI 演算法難度</label>
-            <span id="aiAlgoBadge" class="text-[10px] font-mono text-pink-400">Alpha-Beta D5</span>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button data-diff="easy" type="button" class="diff-btn py-2 rounded-xl text-xs font-medium bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-white transition">
-              入門
-            </button>
-            <button data-diff="medium" type="button" class="diff-btn py-2 rounded-xl text-xs font-medium bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-white transition">
-              戰術
-            </button>
-            <button data-diff="hard" type="button" class="diff-btn py-2 rounded-xl text-xs font-bold bg-pink-500/20 border border-pink-500/50 text-pink-300 shadow-[0_0_12px_rgba(255,0,127,0.2)] transition">
-              大師
-            </button>
-          </div>
-        </div>
-
-        <!-- 進階規則開關 -->
-        <div class="space-y-1.5 pt-1">
-          <div class="flex items-center justify-between">
-            <label class="text-xs text-slate-400">進階技能：EMP 脈衝消除</label>
-            <button id="empRuleToggle" type="button" role="switch" aria-checked="true" class="w-11 h-6 rounded-full bg-cyan-500/30 border border-cyan-400/60 p-0.5 transition relative">
-              <span id="empRuleKnob" class="block w-4 h-4 rounded-full bg-cyan-300 shadow-[0_0_8px_#00f3ff] transform translate-x-5 transition"></span>
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            開啟後，雙方每局各有 <span class="text-amber-300 font-semibold">1 次</span> 機會消耗回合發動 EMP，清除對手一顆非獲勝棋子。
-          </p>
-        </div>
+        <span id="moveCounter" style="font-size:0.85rem; color:var(--text-muted);">回合 1</span>
       </div>
 
-      <!-- 戰術行動工具箱 -->
-      <div class="glass-card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#ffb703]"></span>
-            戰術輔助指令
-          </h2>
-        </div>
-
-        <!-- EMP 技能啟動鈕 -->
-        <button id="empActionBtn" type="button" class="btn-neon w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center justify-between hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed">
-          <span class="flex items-center gap-2">
-            <span>⚡</span>
-            <span id="empBtnText">啟動 EMP 脈衝消除</span>
-          </span>
-          <span id="empChargesBadge" class="px-2 py-0.5 rounded-md bg-amber-400/20 font-mono text-[11px]">1 / 1</span>
-        </button>
-
-        <div class="grid grid-cols-2 gap-2">
-          <!-- AI 提示按鈕 -->
-          <button id="hintBtn" type="button" class="btn-neon py-2.5 px-3 rounded-xl bg-slate-900/90 border border-cyan-500/35 text-cyan-300 text-xs font-semibold hover:bg-cyan-500/15 flex items-center justify-center gap-1.5 disabled:opacity-40">
-            <span>💡</span>
-            <span>AI 提示</span>
-          </button>
-
-          <!-- 悔棋按鈕 -->
-          <button id="undoBtn" type="button" class="btn-neon py-2.5 px-3 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-200 text-xs font-semibold hover:border-slate-500 flex items-center justify-center gap-1.5 disabled:opacity-40">
-            <span>↩️</span>
-            <span>悔棋</span>
-          </button>
-        </div>
-
-        <!-- 重新開局按鈕 -->
-        <button id="restartBtn" type="button" class="btn-neon w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500/25 via-indigo-500/20 to-pink-500/25 border border-cyan-400/40 text-white text-xs font-bold tracking-wider hover:brightness-125 flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,243,255,0.15)]">
-          <span>↻</span>
-          <span>開啟新對局 (NEW MATCH)</span>
-        </button>
-      </div>
+      <canvas id="gameCanvas" width="700" height="635"></canvas>
+      <div id="empNotice" class="emp-notice">提示：點擊上方軌道落子，或啟動「EMP 脈衝」震碎對手一顆棋子！</div>
     </section>
 
-    <!-- 中央主舞台：霓虹幾何棋盤 (6 欄) -->
-    <section class="lg:col-span-6 flex flex-col items-center space-y-3 order-1 lg:order-2">
-      <!-- 回合狀態與計時器指示條 -->
-      <div id="statusBar" class="w-full max-w-[580px] glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2 neon-border-cyan transition-all duration-300">
-        <div class="flex items-center gap-3">
-          <div id="turnOrb" class="w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_12px_#00f3ff] animate-pulse"></div>
-          <div>
-            <div id="turnTitle" class="text-sm sm:text-base font-bold text-cyan-300 tracking-wide">
-              玩家 1 回合 (青色核心)
-            </div>
-            <div id="turnSubtitle" class="text-[11px] text-slate-400">
-              點擊任意直欄投放幾何能量子，率先連成 4 子獲勝
-            </div>
+    <aside class="sidebar">
+      <!-- 戰績統計 -->
+      <div class="card">
+        <h2>對戰戰績 <button id="resetScoreBtn" style="padding:2px 8px; font-size:0.75rem;">歸零</button></h2>
+        <div class="score-grid">
+          <div class="score-box">
+            <div class="label">玩家 1 (青)</div>
+            <div id="scoreP1" class="val p1">0</div>
           </div>
-        </div>
-
-        <div class="flex items-center gap-3 text-right">
-          <div class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800">
-            <div class="text-[10px] font-mono text-slate-500 uppercase">TIME</div>
-            <div id="matchTimer" class="font-display text-sm font-bold text-slate-200">00:00</div>
+          <div class="score-box">
+            <div class="label">平手</div>
+            <div id="scoreDraw" class="val draw">0</div>
+          </div>
+          <div class="score-box">
+            <div id="labelP2" class="label">AI 電腦 (洋紅)</div>
+            <div id="scoreP2" class="val p2">0</div>
           </div>
         </div>
       </div>
 
-      <!-- 動態戰報提示條 (Toast / 勝利宣告橫幅，不遮擋棋盤連線特效) -->
-      <div id="bannerBar" class="hidden w-full max-w-[580px] rounded-2xl px-4 py-3 bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-pink-950/90 border border-cyan-400/60 shadow-[0_0_25px_rgba(0,243,255,0.3)] flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span id="bannerIcon" class="text-xl">🏆</span>
-          <div>
-            <div id="bannerTitle" class="text-sm sm:text-base font-black text-white tracking-wide">玩家 1 獲得勝利！</div>
-            <div id="bannerDesc" class="text-xs text-cyan-200/80">成功建立四子幾何光束連線</div>
-          </div>
-        </div>
-        <button id="bannerPlayAgainBtn" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs hover:bg-cyan-300 transition shrink-0 shadow-[0_0_15px_rgba(0,243,255,0.5)]">
-          再戰一局
-        </button>
-      </div>
-
-      <!-- Canvas 棋盤外框容器 -->
-      <div class="w-full max-w-[580px] glass-card rounded-3xl p-2.5 sm:p-4 relative border border-slate-700/60 shadow-[0_20px_50px_rgba(0,0,0,0.85)]">
-        <!-- 欄號頂部快捷指示 -->
-        <div class="grid grid-cols-7 text-center mb-1.5 px-1">
-          <span class="text-[10px] font-mono text-slate-500">C1</span>
-          <span class="text-[10px] font-mono text-slate-500">C2</span>
-          <span class="text-[10px] font-mono text-slate-500">C3</span>
-          <span class="text-[10px] font-mono text-cyan-400/80 font-bold">C4</span>
-          <span class="text-[10px] font-mono text-slate-500">C5</span>
-          <span class="text-[10px] font-mono text-slate-500">C6</span>
-          <span class="text-[10px] font-mono text-slate-500">C7</span>
-        </div>
-
-        <!-- 響應式 Canvas 容器 (7:6 比例 + 頂部預覽區) -->
-        <div id="canvasWrapper" class="w-full relative rounded-2xl overflow-hidden bg-[#050811] border border-slate-800/90 cursor-pointer touch-manipulation">
-          <canvas id="gameCanvas" class="block w-full h-full"></canvas>
-        </div>
-
-        <!-- 底部圖例說明 -->
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
-          <div class="flex items-center gap-4">
-            <span class="flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-full border-2 border-cyan-400 bg-cyan-400/20 inline-block shadow-[0_0_6px_#00f3ff]"></span>
-              <span>P1 青色光環</span>
-            </span>
-            <span class="flex items-center gap-1.5">
-              <span class="w-3 h-3 rotate-45 border-2 border-pink-500 bg-pink-500/20 inline-block shadow-[0_0_6px_#ff007f]"></span>
-              <span id="p2LegendText">AI 洋紅菱核</span>
-            </span>
-          </div>
-          <span class="font-mono text-[10px] text-slate-500">7×6 GRID // CONNECT 4</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 右側欄：戰績統計與 AI 運算遙測 (3 欄) -->
-    <section class="lg:col-span-3 space-y-4 order-3">
-      <!-- 戰績記分板 -->
-      <div class="glass-card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-pink-500 shadow-[0_0_8px_#ff007f]"></span>
-            戰績統計看板
-          </h2>
-          <button id="resetStatsBtn" type="button" class="text-[11px] text-slate-500 hover:text-pink-400 transition">
-            重置紀錄
-          </button>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="p-2.5 rounded-xl bg-cyan-950/30 border border-cyan-500/30">
-            <div class="text-[11px] text-cyan-300 font-medium">P1 勝場</div>
-            <div id="p1WinsEl" class="font-display text-xl font-black text-cyan-400 mt-0.5">0</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800">
-            <div class="text-[11px] text-slate-400 font-medium">平手</div>
-            <div id="drawsEl" class="font-display text-xl font-black text-slate-300 mt-0.5">0</div>
-          </div>
-          <div class="p-2.5 rounded-xl bg-pink-950/30 border border-pink-500/30">
-            <div id="p2WinsLabel" class="text-[11px] text-pink-300 font-medium">AI 勝場</div>
-            <div id="p2WinsEl" class="font-display text-xl font-black text-pink-400 mt-0.5">0</div>
-          </div>
+      <!-- 戰術指令 -->
+      <div class="card">
+        <h2>戰術技能與控制</h2>
+        <div class="action-btns">
+          <button id="empBtn" class="btn-emp" type="button">⚡ EMP 脈衝消除（剩餘 1 次）</button>
+          <button id="hintBtn" class="btn-hint" type="button">🎯 AI 最佳落子提示</button>
+          <button id="restartBtn" class="btn-restart" type="button">↻ 重新開始本局</button>
         </div>
       </div>
 
-      <!-- AI 演算法即時遙測面板 -->
-      <div class="glass-card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_#9d4edd]"></span>
-            AI 決策引擎遙測
-          </h2>
-          <span class="text-[10px] font-mono text-purple-300">MINIMAX</span>
+      <!-- Minimax 演算法遙測 -->
+      <div class="card">
+        <h2>Minimax AI 演算法遙測</h2>
+        <div class="telemetry-row">
+          <span>搜尋深度 (Alpha-Beta)</span>
+          <span id="telDepth" class="telemetry-val">3 層</span>
         </div>
-
-        <div class="space-y-2 text-xs">
-          <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
-            <span class="text-slate-400">總步數 (Moves)</span>
-            <span id="moveCountEl" class="font-mono font-bold text-slate-200">0</span>
-          </div>
-          <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
-            <span class="text-slate-400">AI 評估節點數</span>
-            <span id="nodesEvalEl" class="font-mono font-bold text-cyan-300">0</span>
-          </div>
-          <div class="flex justify-between items-center py-1">
-            <span class="text-slate-400">盤面優勢評估</span>
-            <span id="evalScoreEl" class="font-mono font-bold text-emerald-400">均勢 (0)</span>
-          </div>
+        <div class="telemetry-row">
+          <span>評估盤面節點數</span>
+          <span id="telNodes" class="telemetry-val">0</span>
         </div>
-
-        <!-- 盤面優勢視覺條 -->
-        <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden flex border border-slate-800">
-          <div id="evalBarP1" class="bg-cyan-400 h-full transition-all duration-500" style="width: 50%"></div>
-          <div id="evalBarP2" class="bg-pink-500 h-full transition-all duration-500" style="width: 50%"></div>
+        <div class="telemetry-row">
+          <span>AI 決策耗時</span>
+          <span id="telTime" class="telemetry-val">0 ms</span>
+        </div>
+        <div class="telemetry-row">
+          <span>即時盤面優勢比</span>
+          <span id="telAdvantage" class="telemetry-val">50% / 50%</span>
+        </div>
+        <div class="eval-bar-wrap">
+          <div id="evalBarP1" class="eval-bar-p1"></div>
+          <div class="eval-bar-p2"></div>
         </div>
       </div>
-
-      <!-- 對局歷史紀錄終端機 -->
-      <div class="glass-card rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">落子軌跡紀錄</h2>
-          <span class="text-[10px] font-mono text-slate-500">LOG</span>
-        </div>
-        <div id="moveLogContainer" class="h-32 overflow-y-auto space-y-1.5 pr-1 font-mono text-[11px] text-slate-400">
-          <div class="text-slate-500 italic">等待開局第一步落子...</div>
-        </div>
-      </div>
-    </section>
+    </aside>
   </main>
 
-  <!-- 規則說明彈窗 (Modal，取代 alert) -->
-  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-card max-w-lg w-full rounded-3xl p-6 border border-cyan-400/40 shadow-[0_0_40px_rgba(0,243,255,0.2)] space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="font-display text-lg font-bold text-cyan-300">◈ 霓虹幾何進階四子棋規則</h3>
-        <button id="closeRulesBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-900 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
-      </div>
-      <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
-        <p><strong class="text-cyan-300">1. 基本勝利條件：</strong>雙方輪流選擇 7 個直欄之一投入棋子，棋子受重力落至該欄最底端空位。率先在<span class="text-white font-semibold">水平、垂直或對角線</span>連成 4 顆同色棋子者獲勝。</p>
-        <p><strong class="text-amber-300">2. 進階技能「EMP 脈衝消除」：</strong>開啟進階規則時，雙方每局擁有 1 次 EMP 充能。輪到你的回合時，可點擊「啟動 EMP 脈衝消除」，接著點擊棋盤上<span class="text-pink-300 font-semibold">對手的任意一顆棋子</span>將其震碎（上方棋子會自動重力補位），該技能會消耗本回合行動。</p>
-        <p><strong class="text-pink-400">3. 多層次人機 AI：</strong>內建 Minimax 博弈樹搜尋與 Alpha-Beta 剪枝演算法，具備進攻連線、防守阻斷與中央控制權重評估，並提供即時「AI 提示」協助分析最佳落點。</p>
-      </div>
-      <div class="pt-2 flex justify-end">
-        <button id="confirmRulesBtn" type="button" class="px-5 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs hover:bg-cyan-400 transition">
-          了解，開始對戰
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 輕量浮動訊息提示 (Toast) -->
-  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
-    <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/95 border border-cyan-400/50 text-cyan-200 text-xs font-medium shadow-[0_0_20px_rgba(0,243,255,0.3)]">
-      提示訊息
-    </div>
-  </div>
-
   <script>
-    /**
-     * ============================================================================
-     * 霓虹幾何進階四子棋 (Neon Connect 4) - 核心遊戲引擎與 AI 系統
-     * ============================================================================
-     */
-
-    // --- 遊戲常數設定 ---
     const ROWS = 6;
     const COLS = 7;
     const EMPTY = 0;
-    const PLAYER_1 = 1; // 青色核心 (Human)
-    const PLAYER_2 = 2; // 洋紅菱核 (AI 或 玩家 2)
+    const P1 = 1;
+    const P2 = 2;
 
-    // --- Web Audio API 合成音效引擎 (無需外部音檔) ---
-    class SoundEngine {
-      constructor() {
-        this.enabled = true;
-        this.ctx = null;
-      }
-
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
-
-      playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12, slideFreq = null) {
-        if (!this.enabled) return;
-        try {
-          this.init();
-          if (!this.ctx) return;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-          if (slideFreq) {
-            osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
-          }
-          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          osc.stop(this.ctx.currentTime + duration);
-        } catch (e) {
-          // 忽略瀏覽器自動播放限制錯誤
-        }
-      }
-
-      playHover() {
-        this.playTone(520, 'sine', 0.04, 0.03);
-      }
-
-      playDrop(player) {
-        if (player === PLAYER_1) {
-          this.playTone(440, 'triangle', 0.16, 0.14, 220);
-        } else {
-          this.playTone(360, 'sine', 0.16, 0.14, 180);
-        }
-      }
-
-      playEmp() {
-        this.playTone(880, 'sawtooth', 0.35, 0.15, 110);
-      }
-
-      playWin() {
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((n, idx) => {
-          setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.14), idx * 90);
-        });
-      }
-
-      playError() {
-        this.playTone(160, 'sawtooth', 0.14, 0.09, 120);
-      }
-    }
-
-    const sfx = new SoundEngine();
-
-    // --- 遊戲全域狀態 ---
-    const state = {
-      board: [],
-      currentPlayer: PLAYER_1,
-      mode: 'pve',          // 'pve' | 'pvp'
-      difficulty: 'hard',   // 'easy' | 'medium' | 'hard'
-      empEnabled: true,
-      empCharges: { [PLAYER_1]: 1, [PLAYER_2]: 1 },
-      empTargetingMode: false,
-      gameOver: false,
-      winner: null,
-      winningCells: [],
-      hoverCol: 3,
-      hoverCell: null,      // EMP 瞄準時使用 {r, c}
-      hintCol: null,
-      isAnimating: false,
-      isAiThinking: false,
-      history: [],          // 儲存每一步快照以便悔棋
-      moveLogs: [],
-      nodesEvaluated: 0,
-      evalScore: 0,
-      timerSeconds: 0,
-      timerInterval: null,
-      stats: {
-        p1Wins: 0,
-        p2Wins: 0,
-        draws: 0
-      }
-    };
-
-    // --- 動畫與粒子物件 ---
-    let fallingPiece = null; // { col, targetRow, currentY, velocity, player, onComplete }
-    let particles = [];      // 粒子爆炸陣列
-
-    // --- DOM 元素參考 ---
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const canvasWrapper = document.getElementById('canvasWrapper');
 
-    // --- 初始化讀取 localStorage 戰績 ---
-    function loadStats() {
+    // UI 元素
+    const modeSelect = document.getElementById('modeSelect');
+    const diffSelect = document.getElementById('diffSelect');
+    const soundBtn = document.getElementById('soundBtn');
+    const turnDot = document.getElementById('turnDot');
+    const statusText = document.getElementById('statusText');
+    const moveCounter = document.getElementById('moveCounter');
+    const empNotice = document.getElementById('empNotice');
+    const empBtn = document.getElementById('empBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const resetScoreBtn = document.getElementById('resetScoreBtn');
+
+    // 遊戲狀態
+    let board = [];
+    let currentPlayer = P1;
+    let gameOver = false;
+    let isAiThinking = false;
+    let moveCount = 1;
+    let hoverCol = 3;
+    let hoverCell = null;
+    let empMode = false;
+    let empAvailable = { [P1]: true, [P2]: true };
+    let hintMove = null;
+    let winLine = null;
+    let soundEnabled = true;
+
+    // 動畫狀態
+    let fallingDisc = null;
+    let particles = [];
+
+    // 戰績 (localStorage)
+    let scores = JSON.parse(localStorage.getItem('neon_c4_scores') || '{"p1":0,"p2":0,"draw":0}');
+
+    // Web Audio API 合成音效引擎
+    let audioCtx = null;
+    function playTone(type) {
+      if (!soundEnabled) return;
       try {
-        const saved = localStorage.getItem('neon_connect4_stats_v1');
-        if (saved) {
-          state.stats = { ...state.stats, ...JSON.parse(saved) };
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'drop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'emp') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.exponentialRampToValueAtTime(45, now + 0.35);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'hint') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.09);
+            g.gain.setValueAtTime(0.16, now + idx * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.09);
+            o.stop(now + idx * 0.09 + 0.35);
+          });
         }
       } catch (e) {}
-      updateStatsUI();
     }
 
-    function saveStats() {
-      try {
-        localStorage.setItem('neon_connect4_stats_v1', JSON.stringify(state.stats));
-      } catch (e) {}
-      updateStatsUI();
-    }
-
-    function updateStatsUI() {
-      document.getElementById('p1WinsEl').textContent = state.stats.p1Wins;
-      document.getElementById('drawsEl').textContent = state.stats.draws;
-      document.getElementById('p2WinsEl').textContent = state.stats.p2Wins;
-      document.getElementById('p2WinsLabel').textContent = state.mode === 'pve' ? 'AI 勝場' : 'P2 勝場';
-      document.getElementById('p2LegendText').textContent = state.mode === 'pve' ? 'AI 洋紅菱核' : 'P2 洋紅菱核';
-    }
-
-    // --- Toast 提示工具 ---
-    let toastTimeout = null;
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      const text = document.getElementById('toastText');
-      text.textContent = msg;
-      box.classList.remove('opacity-0');
-      box.classList.add('opacity-100');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        box.classList.remove('opacity-100');
-        box.classList.add('opacity-0');
-      }, 2200);
-    }
-
-    // --- 初始化 / 重置棋局 ---
+    // 初始化棋盤
     function initGame() {
-      state.board = Array.from({ length: ROWS }, () => Array(COLS).fill(EMPTY));
-      state.currentPlayer = PLAYER_1;
-      state.empCharges = { [PLAYER_1]: 1, [PLAYER_2]: 1 };
-      state.empTargetingMode = false;
-      state.gameOver = false;
-      state.winner = null;
-      state.winningCells = [];
-      state.hintCol = null;
-      state.isAnimating = false;
-      state.isAiThinking = false;
-      state.history = [];
-      state.moveLogs = [];
-      state.nodesEvaluated = 0;
-      state.evalScore = 0;
-      fallingPiece = null;
+      board = Array.from({ length: ROWS }, () => Array(COLS).fill(EMPTY));
+      currentPlayer = P1;
+      gameOver = false;
+      isAiThinking = false;
+      moveCount = 1;
+      empMode = false;
+      empAvailable = { [P1]: true, [P2]: true };
+      hintMove = null;
+      winLine = null;
+      fallingDisc = null;
       particles = [];
-
-      // 重置計時器
-      clearInterval(state.timerInterval);
-      state.timerSeconds = 0;
-      updateTimerDisplay();
-      state.timerInterval = setInterval(() => {
-        if (!state.gameOver) {
-          state.timerSeconds++;
-          updateTimerDisplay();
-        }
-      }, 1000);
-
-      document.getElementById('bannerBar').classList.add('hidden');
-      renderMoveLogs();
-      updateTelemetryUI();
-      updateTurnUI();
-      updateEmpButtonUI();
+      updateUI();
     }
 
-    function updateTimerDisplay() {
-      const mins = String(Math.floor(state.timerSeconds / 60)).padStart(2, '0');
-      const secs = String(state.timerSeconds % 60).padStart(2, '0');
-      document.getElementById('matchTimer').textContent = `${mins}:${secs}`;
+    function updateScoreUI() {
+      document.getElementById('scoreP1').textContent = scores.p1;
+      document.getElementById('scoreP2').textContent = scores.p2;
+      document.getElementById('scoreDraw').textContent = scores.draw;
+      document.getElementById('labelP2').textContent = modeSelect.value === 'pve' ? 'AI 電腦 (洋紅)' : '玩家 2 (洋紅)';
+      localStorage.setItem('neon_c4_scores', JSON.stringify(scores));
     }
 
-    // --- 狀態文字與指示器更新 ---
-    function updateTurnUI() {
-      const bar = document.getElementById('statusBar');
-      const orb = document.getElementById('turnOrb');
-      const title = document.getElementById('turnTitle');
-      const subtitle = document.getElementById('turnSubtitle');
+    function updateUI() {
+      updateScoreUI();
+      moveCounter.textContent = `回合 ${moveCount}`;
+      turnDot.className = currentPlayer === P1 ? 'dot' : 'dot p2';
 
-      bar.classList.remove('neon-border-cyan', 'neon-border-magenta');
+      const depthMap = { easy: '1 層 (隨機混合)', medium: '3 層', hard: '5 層' };
+      document.getElementById('telDepth').textContent = depthMap[diffSelect.value];
 
-      if (state.gameOver) {
-        orb.className = 'w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_12px_#ffb703]';
-        title.className = 'text-sm sm:text-base font-bold text-amber-300 tracking-wide';
-        title.textContent = '對局結束';
-        subtitle.textContent = '點擊「開啟新對局」或「悔棋」繼續挑戰';
-        return;
-      }
-
-      if (state.empTargetingMode) {
-        bar.classList.add('neon-border-magenta');
-        orb.className = 'w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_14px_#ffb703] animate-ping';
-        title.className = 'text-sm sm:text-base font-bold text-amber-300 tracking-wide';
-        title.textContent = '⚡ EMP 脈衝瞄準模式已啟動';
-        subtitle.textContent = '請直接點擊棋盤上對手的任一顆棋子將其消除（再次點擊按鈕可取消）';
-        return;
-      }
-
-      if (state.currentPlayer === PLAYER_1) {
-        bar.classList.add('neon-border-cyan');
-        orb.className = 'w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_12px_#00f3ff] animate-pulse';
-        title.className = 'text-sm sm:text-base font-bold text-cyan-300 tracking-wide';
-        title.textContent = state.mode === 'pve' ? '你的回合 (P1 青色核心)' : '玩家 1 回合 (青色核心)';
-        subtitle.textContent = '選擇直欄投放能量子，或使用左側戰術輔助';
-      } else {
-        bar.classList.add('neon-border-magenta');
-        orb.className = 'w-4 h-4 rounded-full bg-pink-500 shadow-[0_0_12px_#ff007f] animate-pulse';
-        title.className = 'text-sm sm:text-base font-bold text-pink-400 tracking-wide';
-        if (state.mode === 'pve') {
-          title.textContent = 'AI 正在計算最佳路徑...';
-          subtitle.textContent = 'Minimax 博弈樹推演中，請稍候';
+      if (!gameOver) {
+        if (isAiThinking) {
+          statusText.textContent = 'AI 正在計算最佳落子路徑...';
+        } else if (currentPlayer === P1) {
+          statusText.textContent = '輪到玩家 1（青色光能）落子';
         } else {
-          title.textContent = '玩家 2 回合 (洋紅菱核)';
-          subtitle.textContent = '請選擇直欄投放幾何能量子';
-        }
-      }
-    }
-
-    function updateEmpButtonUI() {
-      const btn = document.getElementById('empActionBtn');
-      const badge = document.getElementById('empChargesBadge');
-      const text = document.getElementById('empBtnText');
-
-      if (!state.empEnabled) {
-        btn.disabled = true;
-        text.textContent = 'EMP 技能已關閉';
-        badge.textContent = 'OFF';
-        return;
-      }
-
-      const charges = state.empCharges[state.currentPlayer] || 0;
-      badge.textContent = `${charges} / 1`;
-
-      // 檢查棋盤上是否有對手棋子可消除
-      const opponent = state.currentPlayer === PLAYER_1 ? PLAYER_2 : PLAYER_1;
-      let hasOpponentPiece = false;
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (state.board[r][c] === opponent) hasOpponentPiece = true;
+          statusText.textContent = modeSelect.value === 'pve' ? 'AI 電腦回合' : '輪到玩家 2（洋紅光能）落子';
         }
       }
 
-      const isAiTurn = state.mode === 'pve' && state.currentPlayer === PLAYER_2;
-      btn.disabled = state.gameOver || state.isAnimating || isAiTurn || charges <= 0 || !hasOpponentPiece;
+      const canUseEmp = !gameOver && !isAiThinking && empAvailable[currentPlayer] && !(modeSelect.value === 'pve' && currentPlayer === P2);
+      empBtn.disabled = !canUseEmp;
+      empBtn.classList.toggle('active', empMode);
+      empBtn.textContent = empAvailable[currentPlayer]
+        ? (empMode ? '⚡ 取消 EMP 瞄準模式' : '⚡ EMP 脈衝消除（剩餘 1 次）')
+        : '⚡ EMP 脈衝已耗盡';
 
-      if (state.empTargetingMode) {
-        text.textContent = '取消 EMP 瞄準';
-        btn.classList.add('ring-2', 'ring-amber-300');
+      hintBtn.disabled = gameOver || isAiThinking || (modeSelect.value === 'pve' && currentPlayer === P2);
+
+      if (empMode) {
+        empNotice.textContent = '🎯 EMP 瞄準中：請直接點擊棋盤上對手的任一顆棋子進行震碎消除！';
       } else {
-        text.textContent = '啟動 EMP 脈衝消除';
-        btn.classList.remove('ring-2', 'ring-amber-300');
+        empNotice.textContent = '提示：點擊欄位落子，或啟動「EMP 脈衝」震碎對手一顆棋子並觸發重力補位。';
+      }
+
+      updateAdvantageBar();
+    }
+
+    function updateAdvantageBar() {
+      const score = evaluateBoard(board, P1);
+      const clamped = Math.max(-120, Math.min(120, score));
+      const p1Pct = Math.round(((clamped + 120) / 240) * 100);
+      document.getElementById('evalBarP1').style.width = `${p1Pct}%`;
+      document.getElementById('telAdvantage').textContent = `${p1Pct}% / ${100 - p1Pct}%`;
+    }
+
+    // 幾何座標換算
+    const PAD_X = 35;
+    const TOP_OFFSET = 55;
+    const CELL_SIZE = 90;
+
+    function getCellCenter(r, c) {
+      return {
+        x: PAD_X + c * CELL_SIZE + CELL_SIZE / 2,
+        y: TOP_OFFSET + r * CELL_SIZE + CELL_SIZE / 2
+      };
+    }
+
+    function spawnParticles(x, y, color, count = 24) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 2 + Math.random() * 5;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1.0,
+          color
+        });
       }
     }
 
-    function updateTelemetryUI() {
-      document.getElementById('moveCountEl').textContent = state.history.length;
-      document.getElementById('nodesEvalEl').textContent = state.nodesEvaluated.toLocaleString();
-
-      const score = state.evalScore;
-      const evalEl = document.getElementById('evalScoreEl');
-      const barP1 = document.getElementById('evalBarP1');
-      const barP2 = document.getElementById('evalBarP2');
-
-      // 將評估分數映射至 10% ~ 90% 比例條 (正分代表 AI/P2 優勢，負分代表 P1 優勢)
-      const clamped = Math.max(-300, Math.min(300, score));
-      const p2Percent = Math.round(50 + (clamped / 300) * 40);
-      const p1Percent = 100 - p2Percent;
-
-      barP1.style.width = `${p1Percent}%`;
-      barP2.style.width = `${p2Percent}%`;
-
-      if (Math.abs(score) < 15) {
-        evalEl.textContent = `勢均力敵 (${score})`;
-        evalEl.className = 'font-mono font-bold text-emerald-400';
-      } else if (score < 0) {
-        evalEl.textContent = `P1 優勢 (+${Math.abs(score)})`;
-        evalEl.className = 'font-mono font-bold text-cyan-300';
-      } else {
-        const label = state.mode === 'pve' ? 'AI' : 'P2';
-        evalEl.textContent = `${label} 優勢 (+${score})`;
-        evalEl.className = 'font-mono font-bold text-pink-400';
-      }
-    }
-
-    function addMoveLog(text, colorClass = 'text-slate-300') {
-      const stepNum = String(state.moveLogs.length + 1).padStart(2, '0');
-      state.moveLogs.unshift({ stepNum, text, colorClass });
-      renderMoveLogs();
-    }
-
-    function renderMoveLogs() {
-      const container = document.getElementById('moveLogContainer');
-      if (state.moveLogs.length === 0) {
-        container.innerHTML = '<div class="text-slate-500 italic">等待開局第一步落子...</div>';
-        return;
-      }
-      container.innerHTML = state.moveLogs
-        .map(
-          item => `
-          <div class="flex items-center justify-between py-1 px-2 rounded bg-slate-900/60 border border-slate-800/70">
-            <span class="text-slate-500">#${item.stepNum}</span>
-            <span class="${item.colorClass}">${item.text}</span>
-          </div>`
-        )
-        .join('');
-    }
-
-    // --- 儲存快照 (供悔棋功能使用) ---
-    function saveSnapshot() {
-      state.history.push({
-        board: state.board.map(row => [...row]),
-        currentPlayer: state.currentPlayer,
-        empCharges: { ...state.empCharges },
-        moveLogs: [...state.moveLogs]
-      });
-    }
-
-    function undoMove() {
-      if (state.isAnimating || state.isAiThinking || state.history.length === 0) {
-        showToast('目前無法悔棋');
-        return;
-      }
-
-      // 人機模式下，若輪到玩家，一次退回兩步（退回 AI 與玩家各一步）
-      let stepsToUndo = 1;
-      if (state.mode === 'pve' && state.currentPlayer === PLAYER_1 && state.history.length >= 2) {
-        stepsToUndo = 2;
-      }
-
-      let snapshot = null;
-      for (let i = 0; i < stepsToUndo; i++) {
-        if (state.history.length > 0) {
-          snapshot = state.history.pop();
-        }
-      }
-
-      if (snapshot) {
-        state.board = snapshot.board.map(row => [...row]);
-        state.currentPlayer = snapshot.currentPlayer;
-        state.empCharges = { ...snapshot.empCharges };
-        state.moveLogs = [...snapshot.moveLogs];
-        state.gameOver = false;
-        state.winner = null;
-        state.winningCells = [];
-        state.empTargetingMode = false;
-        state.hintCol = null;
-        document.getElementById('bannerBar').classList.add('hidden');
-
-        renderMoveLogs();
-        updateTurnUI();
-        updateEmpButtonUI();
-        updateTelemetryUI();
-        showToast('已還原上一步棋局');
-      }
-    }
-
-    // --- 棋盤核心邏輯 ---
-    function getAvailableRow(board, col) {
+    // 落子邏輯
+    function getAvailableRow(b, col) {
       for (let r = ROWS - 1; r >= 0; r--) {
-        if (board[r][col] === EMPTY) return r;
+        if (b[r][col] === EMPTY) return r;
       }
       return -1;
     }
 
-    function getValidColumns(board) {
-      const valid = [];
-      // 優先排序中間欄位，提升 Alpha-Beta 剪枝效率
-      const order = [3, 2, 4, 1, 5, 0, 6];
-      for (const c of order) {
-        if (board[0][c] === EMPTY) valid.push(c);
-      }
-      return valid;
+    function dropPiece(col) {
+      if (gameOver || isAiThinking || fallingDisc) return;
+      const targetRow = getAvailableRow(board, col);
+      if (targetRow === -1) return;
+
+      hintMove = null;
+      const startPos = getCellCenter(0, col);
+      const endPos = getCellCenter(targetRow, col);
+
+      fallingDisc = {
+        row: targetRow,
+        col,
+        player: currentPlayer,
+        x: startPos.x,
+        y: TOP_OFFSET - 20,
+        targetY: endPos.y,
+        vy: 0
+      };
     }
 
-    // 檢查是否達成四子連線，若獲勝回傳連線的 4 個座標陣列
-    function checkWin(board, player) {
-      // 1. 水平檢查
+    function finalizeDrop(row, col, player) {
+      board[row][col] = player;
+      playTone('drop');
+      const center = getCellCenter(row, col);
+      spawnParticles(center.x, center.y, player === P1 ? '#00f3ff' : '#ff007f', 12);
+
+      const win = checkWin(board, player);
+      if (win) {
+        handleWin(player, win);
+        return;
+      }
+      if (isBoardFull(board)) {
+        handleDraw();
+        return;
+      }
+
+      switchTurn();
+    }
+
+    // EMP 脈衝消除技能
+    function triggerEmpAt(r, c) {
+      const opponent = currentPlayer === P1 ? P2 : P1;
+      if (board[r][c] !== opponent) return;
+
+      const center = getCellCenter(r, c);
+      spawnParticles(center.x, center.y, '#f59e0b', 36);
+      playTone('emp');
+
+      // 消除該棋子並讓上方棋子重力下墜
+      for (let row = r; row > 0; row--) {
+        board[row][c] = board[row - 1][c];
+      }
+      board[0][c] = EMPTY;
+
+      empAvailable[currentPlayer] = false;
+      empMode = false;
+      hintMove = null;
+
+      // 檢查重力重排後是否產生連線
+      const selfWin = checkWin(board, currentPlayer);
+      if (selfWin) {
+        handleWin(currentPlayer, selfWin);
+        return;
+      }
+      const oppWin = checkWin(board, opponent);
+      if (oppWin) {
+        handleWin(opponent, oppWin);
+        return;
+      }
+
+      switchTurn();
+    }
+
+    function switchTurn() {
+      currentPlayer = currentPlayer === P1 ? P2 : P1;
+      if (currentPlayer === P1) moveCount++;
+      updateUI();
+
+      if (!gameOver && modeSelect.value === 'pve' && currentPlayer === P2) {
+        isAiThinking = true;
+        updateUI();
+        setTimeout(executeAiMove, 320);
+      }
+    }
+
+    function handleWin(player, line) {
+      gameOver = true;
+      winLine = line;
+      playTone('win');
+      line.forEach(([r, c]) => {
+        const pos = getCellCenter(r, c);
+        spawnParticles(pos.x, pos.y, player === P1 ? '#00f3ff' : '#ff007f', 20);
+      });
+
+      if (player === P1) {
+        scores.p1++;
+        statusText.textContent = '🏆 玩家 1（青色光能）四子連線獲勝！';
+      } else {
+        scores.p2++;
+        statusText.textContent = modeSelect.value === 'pve'
+          ? '🤖 AI 電腦（洋紅光能）四子連線獲勝！'
+          : '🏆 玩家 2（洋紅光能）四子連線獲勝！';
+      }
+      updateUI();
+    }
+
+    function handleDraw() {
+      gameOver = true;
+      scores.draw++;
+      statusText.textContent = '⚖️ 棋盤已滿，雙方平手！';
+      updateUI();
+    }
+
+    // 四向連線判定
+    function checkWin(b, p) {
+      const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
       for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c <= COLS - 4; c++) {
-          if (
-            board[r][c] === player &&
-            board[r][c + 1] === player &&
-            board[r][c + 2] === player &&
-            board[r][c + 3] === player
-          ) {
-            return [[r, c], [r, c + 1], [r, c + 2], [r, c + 3]];
-          }
-        }
-      }
-      // 2. 垂直檢查
-      for (let c = 0; c < COLS; c++) {
-        for (let r = 0; r <= ROWS - 4; r++) {
-          if (
-            board[r][c] === player &&
-            board[r + 1][c] === player &&
-            board[r + 2][c] === player &&
-            board[r + 3][c] === player
-          ) {
-            return [[r, c], [r + 1, c], [r + 2, c], [r + 3, c]];
-          }
-        }
-      }
-      // 3. 右下斜線 (\)
-      for (let r = 0; r <= ROWS - 4; r++) {
-        for (let c = 0; c <= COLS - 4; c++) {
-          if (
-            board[r][c] === player &&
-            board[r + 1][c + 1] === player &&
-            board[r + 2][c + 2] === player &&
-            board[r + 3][c + 3] === player
-          ) {
-            return [[r, c], [r + 1, c + 1], [r + 2, c + 2], [r + 3, c + 3]];
-          }
-        }
-      }
-      // 4. 右上斜線 (/)
-      for (let r = 3; r < ROWS; r++) {
-        for (let c = 0; c <= COLS - 4; c++) {
-          if (
-            board[r][c] === player &&
-            board[r - 1][c + 1] === player &&
-            board[r - 2][c + 2] === player &&
-            board[r - 3][c + 3] === player
-          ) {
-            return [[r, c], [r - 1, c + 1], [r - 2, c + 2], [r - 3, c + 3]];
+        for (let c = 0; c < COLS; c++) {
+          if (b[r][c] !== p) continue;
+          for (const [dr, dc] of dirs) {
+            const cells = [[r, c]];
+            for (let k = 1; k < 4; k++) {
+              const nr = r + dr * k;
+              const nc = c + dc * k;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && b[nr][nc] === p) {
+                cells.push([nr, nc]);
+              } else {
+                break;
+              }
+            }
+            if (cells.length === 4) return cells;
           }
         }
       }
       return null;
     }
 
-    function isBoardFull(board) {
-      return board[0].every(cell => cell !== EMPTY);
+    function isBoardFull(b) {
+      return b[0].every(cell => cell !== EMPTY);
     }
 
-    // --- 落子執行與物理動畫觸發 ---
-    function dropPiece(col) {
-      if (state.gameOver || state.isAnimating || state.empTargetingMode) return;
-      const targetRow = getAvailableRow(state.board, col);
-      if (targetRow === -1) {
-        sfx.playError();
-        showToast('此直欄已滿，請選擇其他欄位！');
-        return;
-      }
+    // Minimax + Alpha-Beta 剪枝演算法
+    let nodesEvaluated = 0;
 
-      saveSnapshot();
-      state.hintCol = null;
-      state.isAnimating = true;
-
-      const player = state.currentPlayer;
-      fallingPiece = {
-        col,
-        targetRow,
-        currentY: -0.6,
-        velocity: 0,
-        player,
-        onComplete: () => {
-          state.board[targetRow][col] = player;
-          state.isAnimating = false;
-          fallingPiece = null;
-          sfx.playDrop(player);
-          spawnParticles(col, targetRow, player === PLAYER_1 ? '#00f3ff' : '#ff007f', 18);
-
-          const actorName = player === PLAYER_1 ? 'P1' : (state.mode === 'pve' ? 'AI' : 'P2');
-          const colorCls = player === PLAYER_1 ? 'text-cyan-300' : 'text-pink-400';
-          addMoveLog(`${actorName} 落子於第 ${col + 1} 欄`, colorCls);
-
-          // 評估當前盤勢分數
-          state.evalScore = evaluateBoard(state.board);
-          updateTelemetryUI();
-
-          // 檢查勝負
-          const winLine = checkWin(state.board, player);
-          if (winLine) {
-            handleWin(player, winLine);
-            return;
-          }
-          if (isBoardFull(state.board)) {
-            handleDraw();
-            return;
-          }
-
-          // 切換下一位玩家
-          state.currentPlayer = player === PLAYER_1 ? PLAYER_2 : PLAYER_1;
-          updateTurnUI();
-          updateEmpButtonUI();
-
-          // 若為人機對戰且輪到 AI
-          if (state.mode === 'pve' && state.currentPlayer === PLAYER_2 && !state.gameOver) {
-            triggerAiTurn();
-          }
-        }
-      };
-    }
-
-    // --- EMP 脈衝消除技能處理 ---
-    function handleEmpClick(r, c) {
-      const opponent = state.currentPlayer === PLAYER_1 ? PLAYER_2 : PLAYER_1;
-      if (state.board[r][c] !== opponent) {
-        sfx.playError();
-        showToast('請點擊對手的棋子作為消除目標！');
-        return;
-      }
-
-      saveSnapshot();
-      state.empCharges[state.currentPlayer]--;
-      state.empTargetingMode = false;
-      state.hintCol = null;
-
-      // 產生強烈爆炸粒子與音效
-      sfx.playEmp();
-      spawnParticles(c, r, '#ffb703', 32);
-
-      // 移除目標棋子並讓上方棋子重力下落
-      for (let row = r; row > 0; row--) {
-        state.board[row][c] = state.board[row - 1][c];
-      }
-      state.board[0][c] = EMPTY;
-
-      const actorName = state.currentPlayer === PLAYER_1 ? 'P1' : 'P2';
-      addMoveLog(`⚡ ${actorName} 發動 EMP 消除第 ${c + 1} 欄棋子`, 'text-amber-300 font-bold');
-
-      state.evalScore = evaluateBoard(state.board);
-      updateTelemetryUI();
-
-      // 重力重排後檢查是否意外形成連線
-      const selfWin = checkWin(state.board, state.currentPlayer);
-      const oppWin = checkWin(state.board, opponent);
-      if (selfWin) {
-        handleWin(state.currentPlayer, selfWin);
-        return;
-      }
-      if (oppWin) {
-        handleWin(opponent, oppWin);
-        return;
-      }
-
-      // 切換回合
-      state.currentPlayer = opponent;
-      updateTurnUI();
-      updateEmpButtonUI();
-
-      if (state.mode === 'pve' && state.currentPlayer === PLAYER_2 && !state.gameOver) {
-        triggerAiTurn();
-      }
-    }
-
-    // --- 勝負與平局處理 ---
-    function handleWin(player, winLine) {
-      state.gameOver = true;
-      state.winner = player;
-      state.winningCells = winLine;
-      sfx.playWin();
-
-      // 連線處灑落慶祝粒子
-      winLine.forEach(([r, c]) => {
-        spawnParticles(c, r, player === PLAYER_1 ? '#00f3ff' : '#ff007f', 22);
-      });
-
-      if (player === PLAYER_1) {
-        state.stats.p1Wins++;
-      } else {
-        state.stats.p2Wins++;
-      }
-      saveStats();
-
-      const banner = document.getElementById('bannerBar');
-      const title = document.getElementById('bannerTitle');
-      const desc = document.getElementById('bannerDesc');
-
-      if (player === PLAYER_1) {
-        title.textContent = state.mode === 'pve' ? '🎉 恭喜你擊敗了 AI 系統！' : '🎉 玩家 1 (青色核心) 獲勝！';
-        desc.textContent = `耗時 ${document.getElementById('matchTimer').textContent}，共 ${state.history.length} 步完成幾何四子連線`;
-      } else {
-        title.textContent = state.mode === 'pve' ? '🤖 AI 演算法取得勝利！' : '🎉 玩家 2 (洋紅菱核) 獲勝！';
-        desc.textContent = state.mode === 'pve' ? 'AI 成功構築四子光束連線，點擊右側按鈕再次挑戰！' : '成功建立四子幾何光束連線';
-      }
-
-      banner.classList.remove('hidden');
-      updateTurnUI();
-      updateEmpButtonUI();
-    }
-
-    function handleDraw() {
-      state.gameOver = true;
-      state.winner = 0;
-      state.stats.draws++;
-      saveStats();
-
-      const banner = document.getElementById('bannerBar');
-      document.getElementById('bannerIcon').textContent = '⚖️';
-      document.getElementById('bannerTitle').textContent = '旗鼓相當！雙方平手';
-      document.getElementById('bannerDesc').textContent = '42 格能量矩陣已全數填滿';
-      banner.classList.remove('hidden');
-
-      updateTurnUI();
-      updateEmpButtonUI();
-    }
-
-    // ============================================================================
-    // AI 博弈引擎：Minimax + Alpha-Beta 剪枝演算法
-    // ============================================================================
-    function evaluateWindow(windowArr, aiPiece, humanPiece) {
-      let score = 0;
-      let aiCount = 0;
-      let humanCount = 0;
-      let emptyCount = 0;
-
-      for (const cell of windowArr) {
-        if (cell === aiPiece) aiCount++;
-        else if (cell === humanPiece) humanCount++;
+    function evaluateWindow(win, piece) {
+      const opp = piece === P1 ? P2 : P1;
+      let selfCount = 0, oppCount = 0, emptyCount = 0;
+      for (const v of win) {
+        if (v === piece) selfCount++;
+        else if (v === opp) oppCount++;
         else emptyCount++;
       }
-
-      if (aiCount === 4) score += 10000;
-      else if (aiCount === 3 && emptyCount === 1) score += 12;
-      else if (aiCount === 2 && emptyCount === 2) score += 4;
-
-      if (humanCount === 3 && emptyCount === 1) score -= 85; // 高度重視阻擋玩家三連
-      else if (humanCount === 2 && emptyCount === 2) score -= 5;
-
-      return score;
+      if (selfCount === 4) return 10000;
+      if (selfCount === 3 && emptyCount === 1) return 14;
+      if (selfCount === 2 && emptyCount === 2) return 3;
+      if (oppCount === 3 && emptyCount === 1) return -18;
+      return 0;
     }
 
-    // 盤面啟發式評估函數 (正值利於 PLAYER_2/AI，負值利於 PLAYER_1)
-    function evaluateBoard(board) {
+    function evaluateBoard(b, piece) {
       let score = 0;
-
-      // 1. 中央控制權重 (第 3 欄價值最高)
-      const centerCol = Math.floor(COLS / 2);
-      let centerAi = 0;
-      let centerHuman = 0;
+      // 中央控制權重
       for (let r = 0; r < ROWS; r++) {
-        if (board[r][centerCol] === PLAYER_2) centerAi++;
-        else if (board[r][centerCol] === PLAYER_1) centerHuman++;
+        if (b[r][3] === piece) score += 5;
       }
-      score += centerAi * 6 - centerHuman * 6;
-
-      // 2. 掃描所有 4 格視窗
       // 水平
       for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c <= COLS - 4; c++) {
-          score += evaluateWindow([board[r][c], board[r][c + 1], board[r][c + 2], board[r][c + 3]], PLAYER_2, PLAYER_1);
+        for (let c = 0; c < COLS - 3; c++) {
+          score += evaluateWindow([b[r][c], b[r][c+1], b[r][c+2], b[r][c+3]], piece);
         }
       }
       // 垂直
       for (let c = 0; c < COLS; c++) {
-        for (let r = 0; r <= ROWS - 4; r++) {
-          score += evaluateWindow([board[r][c], board[r + 1][c], board[r + 2][c], board[r + 3][c]], PLAYER_2, PLAYER_1);
+        for (let r = 0; r < ROWS - 3; r++) {
+          score += evaluateWindow([b[r][c], b[r+1][c], b[r+2][c], b[r+3][c]], piece);
         }
       }
       // 正斜線
-      for (let r = 0; r <= ROWS - 4; r++) {
-        for (let c = 0; c <= COLS - 4; c++) {
-          score += evaluateWindow([board[r][c], board[r + 1][c + 1], board[r + 2][c + 2], board[r + 3][c + 3]], PLAYER_2, PLAYER_1);
+      for (let r = 0; r < ROWS - 3; r++) {
+        for (let c = 0; c < COLS - 3; c++) {
+          score += evaluateWindow([b[r][c], b[r+1][c+1], b[r+2][c+2], b[r+3][c+3]], piece);
         }
       }
       // 反斜線
       for (let r = 3; r < ROWS; r++) {
-        for (let c = 0; c <= COLS - 4; c++) {
-          score += evaluateWindow([board[r][c], board[r - 1][c + 1], board[r - 2][c + 2], board[r - 3][c + 3]], PLAYER_2, PLAYER_1);
+        for (let c = 0; c < COLS - 3; c++) {
+          score += evaluateWindow([b[r][c], b[r-1][c+1], b[r-2][c+2], b[r-3][c+3]], piece);
         }
       }
-
       return score;
     }
 
-    function minimax(board, depth, alpha, beta, maximizingPlayer) {
-      state.nodesEvaluated++;
+    function getValidCols(b) {
+      const order = [3, 2, 4, 1, 5, 0, 6];
+      return order.filter(c => b[0][c] === EMPTY);
+    }
 
-      if (checkWin(board, PLAYER_2)) return { score: 100000 + depth * 100 };
-      if (checkWin(board, PLAYER_1)) return { score: -100000 - depth * 100 };
-      const validCols = getValidColumns(board);
-      if (validCols.length === 0) return { score: 0 };
-      if (depth === 0) return { score: evaluateBoard(board) };
+    function minimax(b, depth, alpha, beta, maximizing, aiPiece) {
+      nodesEvaluated++;
+      const humanPiece = aiPiece === P1 ? P2 : P1;
+      if (checkWin(b, aiPiece)) return { score: 100000 + depth * 100 };
+      if (checkWin(b, humanPiece)) return { score: -100000 - depth * 100 };
+      const validCols = getValidCols(b);
+      if (validCols.length === 0 || depth === 0) {
+        return { score: evaluateBoard(b, aiPiece) };
+      }
 
-      if (maximizingPlayer) {
+      if (maximizing) {
         let maxEval = -Infinity;
         let bestCol = validCols[0];
         for (const col of validCols) {
-          const row = getAvailableRow(board, col);
-          board[row][col] = PLAYER_2;
-          const evaluation = minimax(board, depth - 1, alpha, beta, false).score;
-          board[row][col] = EMPTY;
-
-          if (evaluation > maxEval) {
-            maxEval = evaluation;
+          const row = getAvailableRow(b, col);
+          b[row][col] = aiPiece;
+          const ev = minimax(b, depth - 1, alpha, beta, false, aiPiece).score;
+          b[row][col] = EMPTY;
+          if (ev > maxEval) {
+            maxEval = ev;
             bestCol = col;
           }
-          alpha = Math.max(alpha, evaluation);
-          if (beta <= alpha) break; // Alpha-Beta 剪枝
+          alpha = Math.max(alpha, ev);
+          if (beta <= alpha) break;
         }
         return { col: bestCol, score: maxEval };
       } else {
         let minEval = Infinity;
         let bestCol = validCols[0];
         for (const col of validCols) {
-          const row = getAvailableRow(board, col);
-          board[row][col] = PLAYER_1;
-          const evaluation = minimax(board, depth - 1, alpha, beta, true).score;
-          board[row][col] = EMPTY;
-
-          if (evaluation < minEval) {
-            minEval = evaluation;
+          const row = getAvailableRow(b, col);
+          b[row][col] = humanPiece;
+          const ev = minimax(b, depth - 1, alpha, beta, true, aiPiece).score;
+          b[row][col] = EMPTY;
+          if (ev < minEval) {
+            minEval = ev;
             bestCol = col;
           }
-          beta = Math.min(beta, evaluation);
-          if (beta <= alpha) break; // Alpha-Beta 剪枝
+          beta = Math.min(beta, ev);
+          if (beta <= alpha) break;
         }
         return { col: bestCol, score: minEval };
       }
     }
 
-    function computeBestMove(forPlayer) {
-      state.nodesEvaluated = 0;
-      const validCols = getValidColumns(state.board);
-      if (validCols.length === 0) return null;
+    function computeBestMove(forPlayer, depth) {
+      nodesEvaluated = 0;
+      const t0 = performance.now();
+      const copy = board.map(r => [...r]);
+      const result = minimax(copy, depth, -Infinity, Infinity, true, forPlayer);
+      const dt = Math.max(1, Math.round(performance.now() - t0));
 
-      // 第一步若在正中央可秒下
-      if (state.history.length === 0) {
-        state.nodesEvaluated = 1;
-        return 3;
-      }
+      document.getElementById('telNodes').textContent = nodesEvaluated.toLocaleString();
+      document.getElementById('telTime').textContent = `${dt} ms`;
+      return result.col;
+    }
 
-      const boardCopy = state.board.map(r => [...r]);
+    function executeAiMove() {
+      if (gameOver) return;
+      const diff = diffSelect.value;
+      const valid = getValidCols(board);
+      let chosenCol;
 
-      if (forPlayer === PLAYER_2) {
-        if (state.difficulty === 'easy') {
-          // 入門難度：45% 隨機落子，其餘深度 1
-          if (Math.random() < 0.45) {
-            state.nodesEvaluated = validCols.length;
-            return validCols[Math.floor(Math.random() * validCols.length)];
-          }
-          return minimax(boardCopy, 1, -Infinity, Infinity, true).col;
-        } else if (state.difficulty === 'medium') {
-          return minimax(boardCopy, 3, -Infinity, Infinity, true).col;
-        } else {
-          return minimax(boardCopy, 5, -Infinity, Infinity, true).col;
-        }
+      if (diff === 'easy' && Math.random() < 0.4) {
+        chosenCol = valid[Math.floor(Math.random() * valid.length)];
+        document.getElementById('telNodes').textContent = '1 (隨機策略)';
+        document.getElementById('telTime').textContent = '1 ms';
       } else {
-        // 為 PLAYER_1 提供最佳提示 (Minimizing player)
-        return minimax(boardCopy, 4, -Infinity, Infinity, false).col;
+        const depth = diff === 'easy' ? 1 : diff === 'medium' ? 3 : 5;
+        chosenCol = computeBestMove(P2, depth);
       }
+
+      isAiThinking = false;
+      dropPiece(chosenCol);
     }
 
-    function triggerAiTurn() {
-      state.isAiThinking = true;
-      updateTurnUI();
-      updateEmpButtonUI();
-
-      // 給予 320ms 視覺呼吸感，讓玩家看清 AI 思考提示
-      setTimeout(() => {
-        if (state.gameOver) return;
-        const chosenCol = computeBestMove(PLAYER_2);
-        state.isAiThinking = false;
-        updateTelemetryUI();
-        if (chosenCol !== null) {
-          dropPiece(chosenCol);
-        }
-      }, 320);
-    }
-
-    // ============================================================================
-    // HTML5 Canvas 霓虹幾何渲染與物理粒子特效
-    // ============================================================================
-    function resizeCanvas() {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      // 7 欄寬度，高度包含 1 排預覽區 + 6 排棋盤 = 7:7 正方形比例視覺最協調
-      const width = rect.width;
-      const height = width;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvasWrapper.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function spawnParticles(col, row, color, count = 16) {
-      const width = canvasWrapper.getBoundingClientRect().width;
-      const cellSize = width / COLS;
-      const cx = (col + 0.5) * cellSize;
-      const cy = (row + 1.5) * cellSize; // +1 因為頂部有一列預覽區
-
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-        const speed = 1.5 + Math.random() * 4.2;
-        particles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          alpha: 1,
-          size: 2 + Math.random() * 2.5,
-          color
-        });
-      }
-    }
-
-    // 繪製單顆霓虹幾何棋子
-    function drawGeometricPiece(cx, cy, radius, player, alpha = 1) {
+    // Canvas 繪製迴圈
+    function drawDisc(x, y, player, alpha = 1) {
       ctx.save();
       ctx.globalAlpha = alpha;
+      const color = player === P1 ? '#00f3ff' : '#ff007f';
+      const inner = player === P1 ? '#a5f3fc' : '#fbcfe8';
 
-      if (player === PLAYER_1) {
-        // 玩家 1：青色雙環光輪 (Cyan Neon Ring)
-        ctx.shadowColor = '#00f3ff';
-        ctx.shadowBlur = 16;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(x, y, 33, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
 
-        const grad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
-        grad.addColorStop(0, 'rgba(0, 243, 255, 0.45)');
-        grad.addColorStop(0.7, 'rgba(0, 243, 255, 0.15)');
-        grad.addColorStop(1, 'rgba(0, 243, 255, 0.85)');
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.strokeStyle = inner;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
 
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#00f3ff';
-        ctx.stroke();
-
-        // 內部幾何圓心
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
-        ctx.strokeStyle = '#a5f3fc';
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-      } else {
-        // 玩家 2 / AI：洋紅菱形/八邊形幾何核心 (Magenta Geometric Core)
-        ctx.shadowColor = '#ff007f';
-        ctx.shadowBlur = 16;
-
-        const grad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
-        grad.addColorStop(0, 'rgba(255, 0, 127, 0.5)');
-        grad.addColorStop(0.7, 'rgba(255, 0, 127, 0.18)');
-        grad.addColorStop(1, 'rgba(255, 0, 127, 0.88)');
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#ff007f';
-        ctx.stroke();
-
-        // 內部旋轉菱形核心
-        const d = radius * 0.52;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - d);
-        ctx.lineTo(cx + d, cy);
-        ctx.lineTo(cx, cy + d);
-        ctx.lineTo(cx - d, cy);
-        ctx.closePath();
-        ctx.strokeStyle = '#fbcfe8';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = inner;
+      ctx.fill();
       ctx.restore();
     }
 
-    function renderLoop() {
-      const rect = canvasWrapper.getBoundingClientRect();
-      const width = rect.width;
-      const height = rect.height;
-      const cellSize = width / COLS;
-      const pieceRadius = cellSize * 0.37;
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      ctx.clearRect(0, 0, width, height);
-
-      // 1. 繪製頂部預覽區背景與導引光束
-      ctx.fillStyle = 'rgba(10, 16, 32, 0.85)';
-      ctx.fillRect(0, 0, width, cellSize);
-
-      if (!state.gameOver && !state.isAiThinking && !state.empTargetingMode && state.hoverCol !== null) {
-        const hx = state.hoverCol * cellSize;
-        const beamGrad = ctx.createLinearGradient(0, 0, 0, height);
-        const beamColor = state.currentPlayer === PLAYER_1 ? 'rgba(0, 243, 255,' : 'rgba(255, 0, 127,';
-        beamGrad.addColorStop(0, `${beamColor} 0.14)`);
-        beamGrad.addColorStop(1, `${beamColor} 0.02)`);
-
-        ctx.fillStyle = beamGrad;
-        ctx.fillRect(hx, 0, cellSize, height);
-
-        // 頂部懸浮預覽棋子
-        if (!state.isAnimating) {
-          drawGeometricPiece(
-            (state.hoverCol + 0.5) * cellSize,
-            cellSize * 0.5,
-            pieceRadius * 0.88,
-            state.currentPlayer,
-            0.85
-          );
+      // 更新掉落物理
+      if (fallingDisc) {
+        fallingDisc.vy += 2.2;
+        fallingDisc.y += fallingDisc.vy;
+        if (fallingDisc.y >= fallingDisc.targetY) {
+          const { row, col, player } = fallingDisc;
+          fallingDisc = null;
+          finalizeDrop(row, col, player);
         }
       }
 
-      // 2. 繪製 AI 提示光柱
-      if (state.hintCol !== null && !state.gameOver) {
-        const hx = state.hintCol * cellSize;
-        ctx.save();
-        ctx.strokeStyle = '#ffb703';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 4]);
-        ctx.strokeRect(hx + 3, cellSize + 3, cellSize - 6, height - cellSize - 6);
-
-        ctx.fillStyle = '#ffb703';
-        ctx.font = 'bold 11px "Orbitron", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('BEST', (state.hintCol + 0.5) * cellSize, cellSize * 0.55);
-        ctx.restore();
+      // 頂部預覽幽靈棋子
+      if (!gameOver && !isAiThinking && !fallingDisc && !empMode && hoverCol !== null) {
+        const previewX = PAD_X + hoverCol * CELL_SIZE + CELL_SIZE / 2;
+        drawDisc(previewX, 28, currentPlayer, 0.55);
       }
 
-      // 3. 繪製棋盤網格與凹槽
+      // 棋盤底框
+      ctx.save();
+      ctx.fillStyle = '#0c1324';
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(PAD_X - 10, TOP_OFFSET - 8, COLS * CELL_SIZE + 20, ROWS * CELL_SIZE + 16, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 欄位懸停光帶
+      if (!gameOver && !empMode && hoverCol !== null) {
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.05)';
+        ctx.fillRect(PAD_X + hoverCol * CELL_SIZE, TOP_OFFSET, CELL_SIZE, ROWS * CELL_SIZE);
+      }
+
+      // 繪製掉落中的棋子
+      if (fallingDisc) {
+        drawDisc(fallingDisc.x, fallingDisc.y, fallingDisc.player, 1);
+      }
+
+      // 繪製格線孔洞與已放置棋子
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const cx = (c + 0.5) * cellSize;
-          const cy = (r + 1.5) * cellSize;
+          const { x, y } = getCellCenter(r, c);
 
-          // 網格框線
-          ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(c * cellSize, (r + 1) * cellSize, cellSize, cellSize);
-
-          // 凹槽底圈
+          // 孔洞外框
           ctx.beginPath();
-          ctx.arc(cx, cy, pieceRadius * 1.03, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(4, 7, 15, 0.92)';
+          ctx.arc(x, y, 36, 0, Math.PI * 2);
+          ctx.fillStyle = '#050811';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+          ctx.lineWidth = 1.5;
           ctx.stroke();
-        }
-      }
 
-      // 4. 繪製掉落動畫中的棋子
-      if (fallingPiece) {
-        fallingPiece.velocity += 0.055; // 重力加速度
-        fallingPiece.currentY += fallingPiece.velocity;
-        if (fallingPiece.currentY >= fallingPiece.targetRow) {
-          fallingPiece.currentY = fallingPiece.targetRow;
-          const cb = fallingPiece.onComplete;
-          cb();
-        } else {
-          drawGeometricPiece(
-            (fallingPiece.col + 0.5) * cellSize,
-            (fallingPiece.currentY + 1.5) * cellSize,
-            pieceRadius,
-            fallingPiece.player
-          );
-        }
-      }
+          if (board[r][c] !== EMPTY) {
+            drawDisc(x, y, board[r][c], 1);
 
-      // 5. 繪製棋盤上已固定的所有棋子
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const cell = state.board[r][c];
-          if (cell !== EMPTY) {
-            const cx = (c + 0.5) * cellSize;
-            const cy = (r + 1.5) * cellSize;
-            drawGeometricPiece(cx, cy, pieceRadius, cell);
-
-            // 若處於 EMP 瞄準模式且為對手棋子，繪製紅色/琥珀色準星
-            if (state.empTargetingMode) {
-              const opponent = state.currentPlayer === PLAYER_1 ? PLAYER_2 : PLAYER_1;
-              if (cell === opponent) {
-                const isHovered = state.hoverCell && state.hoverCell.r === r && state.hoverCell.c === c;
-                ctx.save();
-                ctx.strokeStyle = isHovered ? '#ffffff' : '#ffb703';
-                ctx.lineWidth = isHovered ? 2.5 : 1.5;
-                ctx.beginPath();
-                ctx.arc(cx, cy, pieceRadius * 1.18, 0, Math.PI * 2);
-                ctx.stroke();
-
-                // 十字準星線
-                const s = pieceRadius * 1.3;
-                ctx.beginPath();
-                ctx.moveTo(cx - s, cy);
-                ctx.lineTo(cx + s, cy);
-                ctx.moveTo(cx, cy - s);
-                ctx.lineTo(cx, cy + s);
-                ctx.stroke();
-                ctx.restore();
-              }
+            // EMP 瞄準框
+            const opp = currentPlayer === P1 ? P2 : P1;
+            if (empMode && board[r][c] === opp) {
+              ctx.save();
+              ctx.strokeStyle = '#f59e0b';
+              ctx.lineWidth = 3;
+              ctx.setLineDash([6, 4]);
+              ctx.beginPath();
+              ctx.arc(x, y, 40, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
             }
           }
         }
       }
 
-      // 6. 繪製勝利四子連線雷射光束
-      if (state.winningCells.length === 4) {
-        const [r1, c1] = state.winningCells[0];
-        const [r4, c4] = state.winningCells[3];
-        const x1 = (c1 + 0.5) * cellSize;
-        const y1 = (r1 + 1.5) * cellSize;
-        const x2 = (c4 + 0.5) * cellSize;
-        const y2 = (r4 + 1.5) * cellSize;
+      // AI 提示標記
+      if (hintMove !== null && !gameOver) {
+        const targetR = getAvailableRow(board, hintMove);
+        if (targetR !== -1) {
+          const { x, y } = getCellCenter(targetR, hintMove);
+          ctx.save();
+          ctx.strokeStyle = '#10b981';
+          ctx.shadowColor = '#10b981';
+          ctx.shadowBlur = 15;
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(x, y, 36, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#10b981';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('BEST', x, y + 5);
+          ctx.restore();
+        }
+      }
 
+      // 勝利雷射連線
+      if (winLine) {
+        const pStart = getCellCenter(winLine[0][0], winLine[0][1]);
+        const pEnd = getCellCenter(winLine[3][0], winLine[3][1]);
         ctx.save();
         ctx.strokeStyle = '#ffffff';
-        ctx.shadowColor = state.winner === PLAYER_1 ? '#00f3ff' : '#ff007f';
-        ctx.shadowBlur = 24;
-        ctx.lineWidth = 6;
+        ctx.shadowColor = board[winLine[0][0]][winLine[0][1]] === P1 ? '#00f3ff' : '#ff007f';
+        ctx.shadowBlur = 25;
+        ctx.lineWidth = 8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        ctx.moveTo(pStart.x, pStart.y);
+        ctx.lineTo(pEnd.x, pEnd.y);
         ctx.stroke();
         ctx.restore();
       }
 
-      // 7. 更新並繪製粒子特效
+      // 粒子特效
       for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.alpha -= 0.028;
-        if (p.alpha <= 0) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= 0.03;
+        if (pt.life <= 0) {
           particles.splice(i, 1);
           continue;
         }
         ctx.save();
-        ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 8;
+        ctx.globalAlpha = pt.life;
+        ctx.fillStyle = pt.color;
+        ctx.shadowColor = pt.color;
+        ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      requestAnimationFrame(renderLoop);
+      requestAnimationFrame(render);
     }
 
-    // --- 滑鼠與觸控互動監聽 ---
-    function getGridCoordsFromEvent(e) {
+    // 滑鼠與觸控事件
+    function getBoardCoords(evt) {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
-      const cellSize = rect.width / COLS;
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      const x = (clientX - rect.left) * scaleX;
+      const y = (clientY - rect.top) * scaleY;
 
-      const col = Math.floor(x / cellSize);
-      const row = Math.floor(y / cellSize) - 1; // 扣掉頂部 1 列預覽區
+      const col = Math.floor((x - PAD_X) / CELL_SIZE);
+      const row = Math.floor((y - TOP_OFFSET) / CELL_SIZE);
       return {
-        col: Math.max(0, Math.min(COLS - 1, col)),
-        row: row >= 0 && row < ROWS ? row : -1
+        col: col >= 0 && col < COLS ? col : null,
+        row: row >= 0 && row < ROWS ? row : null
       };
     }
 
-    canvas.addEventListener('mousemove', e => {
-      const { col, row } = getGridCoordsFromEvent(e);
-      if (state.hoverCol !== col) {
-        state.hoverCol = col;
-        if (!state.gameOver && !state.isAiThinking) sfx.playHover();
-      }
-      state.hoverCell = row >= 0 ? { r: row, c: col } : null;
+    canvas.addEventListener('mousemove', (e) => {
+      const { col, row } = getBoardCoords(e);
+      hoverCol = col;
+      hoverCell = (row !== null && col !== null) ? { row, col } : null;
     });
 
-    canvas.addEventListener('click', e => {
-      if (state.isAiThinking) return;
-      const { col, row } = getGridCoordsFromEvent(e);
+    canvas.addEventListener('click', (e) => {
+      if (gameOver || isAiThinking || fallingDisc) return;
+      if (modeSelect.value === 'pve' && currentPlayer === P2) return;
 
-      if (state.empTargetingMode) {
-        if (row >= 0) {
-          handleEmpClick(row, col);
-        } else {
-          showToast('請點擊棋盤內的對手棋子');
-        }
-        return;
-      }
+      const { col, row } = getBoardCoords(e);
+      if (col === null) return;
 
-      dropPiece(col);
-    });
-
-    // --- UI 控制按鈕事件綁定 ---
-    document.getElementById('modePvEBtn').addEventListener('click', () => {
-      if (state.mode === 'pve') return;
-      state.mode = 'pve';
-      document.getElementById('modePvEBtn').className =
-        'py-2 px-2 rounded-lg text-xs font-bold transition bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 shadow-[0_0_12px_rgba(0,243,255,0.2)]';
-      document.getElementById('modePvPBtn').className =
-        'py-2 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition';
-      document.getElementById('aiDifficultyWrapper').classList.remove('hidden');
-      updateStatsUI();
-      initGame();
-      showToast('已切換至：人機對戰模式');
-    });
-
-    document.getElementById('modePvPBtn').addEventListener('click', () => {
-      if (state.mode === 'pvp') return;
-      state.mode = 'pvp';
-      document.getElementById('modePvPBtn').className =
-        'py-2 px-2 rounded-lg text-xs font-bold transition bg-pink-500/20 text-pink-300 border border-pink-400/50 shadow-[0_0_12px_rgba(255,0,127,0.2)]';
-      document.getElementById('modePvEBtn').className =
-        'py-2 px-2 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition';
-      document.getElementById('aiDifficultyWrapper').classList.add('hidden');
-      updateStatsUI();
-      initGame();
-      showToast('已切換至：雙人同樂模式');
-    });
-
-    document.querySelectorAll('.diff-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.difficulty = btn.dataset.diff;
-        document.querySelectorAll('.diff-btn').forEach(b => {
-          b.className = 'diff-btn py-2 rounded-xl text-xs font-medium bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-white transition';
-        });
-        btn.className = 'diff-btn py-2 rounded-xl text-xs font-bold bg-pink-500/20 border border-pink-500/50 text-pink-300 shadow-[0_0_12px_rgba(255,0,127,0.2)] transition';
-
-        const badgeMap = { easy: 'Casual D1', medium: 'Minimax D3', hard: 'Alpha-Beta D5' };
-        document.getElementById('aiAlgoBadge').textContent = badgeMap[state.difficulty];
-        initGame();
-        showToast(`AI 難度已調整為：${btn.textContent.trim()}`);
-      });
-    });
-
-    document.getElementById('empRuleToggle').addEventListener('click', () => {
-      state.empEnabled = !state.empEnabled;
-      const toggle = document.getElementById('empRuleToggle');
-      const knob = document.getElementById('empRuleKnob');
-      if (state.empEnabled) {
-        toggle.className = 'w-11 h-6 rounded-full bg-cyan-500/30 border border-cyan-400/60 p-0.5 transition relative';
-        knob.className = 'block w-4 h-4 rounded-full bg-cyan-300 shadow-[0_0_8px_#00f3ff] transform translate-x-5 transition';
-        showToast('已開啟 EMP 脈衝消除技能');
+      if (empMode) {
+        if (row !== null) triggerEmpAt(row, col);
       } else {
-        toggle.className = 'w-11 h-6 rounded-full bg-slate-800 border border-slate-700 p-0.5 transition relative';
-        knob.className = 'block w-4 h-4 rounded-full bg-slate-500 transform translate-x-0 transition';
-        state.empTargetingMode = false;
-        showToast('已切換為純粹經典四子棋規則');
-      }
-      updateEmpButtonUI();
-      updateTurnUI();
-    });
-
-    document.getElementById('empActionBtn').addEventListener('click', () => {
-      if (state.gameOver || state.isAiThinking) return;
-      state.empTargetingMode = !state.empTargetingMode;
-      updateTurnUI();
-      updateEmpButtonUI();
-    });
-
-    document.getElementById('hintBtn').addEventListener('click', () => {
-      if (state.gameOver || state.isAiThinking || state.isAnimating) return;
-      const best = computeBestMove(state.currentPlayer);
-      if (best !== null) {
-        state.hintCol = best;
-        updateTelemetryUI();
-        showToast(`💡 AI 建議落子於第 ${best + 1} 欄`);
+        dropPiece(col);
       }
     });
 
-    document.getElementById('undoBtn').addEventListener('click', undoMove);
-    document.getElementById('restartBtn').addEventListener('click', () => {
-      initGame();
-      showToast('已開啟全新霓虹對局');
-    });
-    document.getElementById('bannerPlayAgainBtn').addEventListener('click', initGame);
-
-    document.getElementById('resetStatsBtn').addEventListener('click', () => {
-      state.stats = { p1Wins: 0, p2Wins: 0, draws: 0 };
-      saveStats();
-      showToast('戰績統計已歸零');
+    // 按鈕綁定
+    empBtn.addEventListener('click', () => {
+      if (!empAvailable[currentPlayer] || gameOver || isAiThinking) return;
+      empMode = !empMode;
+      updateUI();
     });
 
-    document.getElementById('soundToggleBtn').addEventListener('click', () => {
-      sfx.enabled = !sfx.enabled;
-      document.getElementById('soundIcon').textContent = sfx.enabled ? '🔊' : '🔇';
-      document.getElementById('soundLabel').textContent = sfx.enabled ? '音效開啟' : '音效靜音';
-      if (sfx.enabled) sfx.playHover();
+    hintBtn.addEventListener('click', () => {
+      if (gameOver || isAiThinking) return;
+      hintMove = computeBestMove(currentPlayer, 4);
+      playTone('hint');
     });
 
-    // 規則 Modal 控制
-    const rulesModal = document.getElementById('rulesModal');
-    document.getElementById('rulesBtn').addEventListener('click', () => rulesModal.classList.remove('hidden'));
-    document.getElementById('closeRulesBtn').addEventListener('click', () => rulesModal.classList.add('hidden'));
-    document.getElementById('confirmRulesBtn').addEventListener('click', () => rulesModal.classList.add('hidden'));
+    restartBtn.addEventListener('click', initGame);
+    modeSelect.addEventListener('change', initGame);
+    diffSelect.addEventListener('change', updateUI);
 
-    // --- 啟動程式 ---
-    window.addEventListener('resize', resizeCanvas);
-    window.onload = function () {
-      loadStats();
-      resizeCanvas();
-      initGame();
-      requestAnimationFrame(renderLoop);
-    };
+    resetScoreBtn.addEventListener('click', () => {
+      scores = { p1: 0, p2: 0, draw: 0 };
+      updateScoreUI();
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+    });
+
+    // 啟動遊戲
+    initGame();
+    render();
   </script>
 </body>
 </html>
